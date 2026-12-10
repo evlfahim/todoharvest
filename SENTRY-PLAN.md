@@ -31,7 +31,7 @@ TypeScript/Node 20 (ESM), npm workspaces monorepo: packages/core (zero runtime d
 Core is a standalone npm package with no `vscode` import: it exposes `harvest(opts): Promise<HarvestResult>` plus injectable `GitAdapter`/`FsAdapter` interfaces and returns plain JSON. The VS Code extension is a thin shell that constructs adapters from `workspaceRoot`, renders a tree view + code lens from the JSON, and adds a 'Copy issue body' command — so the same core can be wrapped as a CLI, a GitHub Action, or a browser worker via a fetch-based git shim.
 
 ## Steps
-- [ ] 1. Scaffold the npm-workspaces monorepo (packages/core, packages/cli, packages/vscode) with TypeScript, vitest, eslint and an `npm test` root script; commit and verify with `npx vitest run --passWithNoTests`.
+- [x] 1. Scaffold the npm-workspaces monorepo (packages/core, packages/cli, packages/vscode) with TypeScript, vitest, eslint and an `npm test` root script; commit and verify with `npx vitest run --passWithNoTests`.
 - [ ] 2. Define core types (Marker, BlameInfo, ChurnInfo, RiskScore, HarvestResult) and implement the marker parser with owner/ticket/priority extraction; verify with `npx vitest run packages/core/test/parser.test.ts`.
 - [ ] 3. Add a git fixture builder that creates a temp repo with scripted commits, authors and dates, reused by every git test; verify with `npx vitest run packages/core/test/fixture.test.ts`.
 - [ ] 4. Implement the blame adapter (`git blame --line-porcelain`, author/date/commit extraction, blob-hash cache) behind a GitAdapter interface; verify with `npx vitest run packages/core/test/blame.test.ts`.
