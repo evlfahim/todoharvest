@@ -36,7 +36,7 @@ Core is a standalone npm package with no `vscode` import: it exposes `harvest(op
 - [x] 3. Add a git fixture builder that creates a temp repo with scripted commits, authors and dates, reused by every git test; verify with `npx vitest run packages/core/test/fixture.test.ts`.
 - [x] 4. Implement the blame adapter (`git blame --line-porcelain`, author/date/commit extraction, blob-hash cache) behind a GitAdapter interface; verify with `npx vitest run packages/core/test/blame.test.ts`.
 - [x] 5. Implement the churn adapter (`git log --since`, per-file commit counts, contributors, last-touched, hotness percentile); verify with `npx vitest run packages/core/test/churn.test.ts`.
-- [ ] 6. Implement the import-graph scanner (TS/JS/Python) producing direct and transitive importer counts and entry-point detection; verify with `npx vitest run packages/core/test/deps.test.ts`.
+- [x] 6. Implement the import-graph scanner (TS/JS/Python) producing direct and transitive importer counts and entry-point detection; verify with `npx vitest run packages/core/test/deps.test.ts`.
 - [ ] 7. Implement the weighted risk scorer with normalization and deterministic tie-break, plus a test asserting the synthetic hottest marker's score exceeds a threshold and that ordering is stable across runs; verify with `npx vitest run packages/core/test/risk.test.ts`.
 - [ ] 8. Implement the `harvest()` orchestrator joining markers + blame + churn + deps into HarvestResult; verify with a snapshot test on the fixture repo via `npx vitest run packages/core/test/harvest.test.ts`.
 - [ ] 9. Add baseline/diff mode (`--since <ref>`) that reports only new or newly orphaned markers, and export a JSON schema for the result; verify with `npx vitest run packages/core/test/baseline.test.ts`.
