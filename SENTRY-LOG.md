@@ -111,3 +111,20 @@
   9/9; full `npm test` 162/162; `npx eslint .` clean; `grep -rn vscode
   packages/core/src` empty (core stays host-agnostic). README: VS Code
   section + status -> step 13. Committed, clean tree.
+- 2026-12-10 16:23 Step 13 done: Step 13 complete: VS Code extension scaffolded as a thin shell over the core. Built: - `packages/vscode/src/tree.ts` — sidebar tree view provider (file → ranked marker nodes, risk/owner/blame tooltips, open-marker commands) with the vscode API injected so the module has no static `vscode` import. - `packages/vscode/src/codelens.ts` — code lens provider showing "⚠ TODO risk 72 — @ada — 3 importers" above marker lines, with fsPath→repo-relative POSIX path normalization. - `packages/vscode/src/extension.ts` — activate() wires the tree view, code lens provider, and commands: `todoharvest.refresh`, `todoharvest.openMarker`, and `todoharvest.copyIssueBody` (core `renderIssueBody()` → clipboard); harvest runs over the workspace folder using the on-disk cache in globalStorage. - `packages/vscode/package.json` — contributes the activity-bar container, tree view, commands, and an inline context-menu entry; `resources/icon.svg` added. - `packages/vscode/test/extension.test.ts` — 9 headless tests: source scan proving only extension.ts imports vscode, bundle keeps `require("vscode")` externalized, pure data shaping, providers exercised over a mock vscode API, and a direct `harvest()` harness over a fixture repo asserting joined blame/churn/deps/risk, deterministic ranks, and issue bodies. Verified: `npm run -w packages/vscode build` clean (49.1kb bundle); `tsc -b` clean; extension tests 9/9; full `npm test` 162/162; `npx eslint .` clean; `grep -rn vscode packages/core/src` e
+- 2026-12-10 12:28 Step 14 done: Final docs pass complete. Rewrote README.md
+  with every headline deliverable: requirements, install & run, full CLI flag
+  table + exit codes, core usage, a risk-model & config-weights section (six
+  components with default weights 20/15/20/25/10/10, saturation constants,
+  DEFAULT_RISK_WEIGHTS override example), on-disk cache, baseline/diff mode,
+  renderer table, a CI gating section with a GitHub Actions example
+  (--fail-over 70 + --since origin/main), VS Code extension section, and a
+  step-by-step "Wrapping the core as a plugin" recipe (GitAdapter/FsAdapter
+  interfaces, 6 numbered steps, virtual-FS fallback via git ls-files). Added
+  scripts/check-docs.mjs: 49 assertions over README sections, flags, weight
+  table rows, plugin steps and truncation markers. Cleaned leftover temp
+  fixture dirs from /tmp (th-fixture-*, todoharvest-fixture-*); repo tree has
+  no scratch fixtures. Verified: `node scripts/check-docs.mjs` 49/49;
+  `npm test` 162/162 (13 files); `npm run lint` clean; CLI smoke run on this
+  repo produces a ranked report. Committed (158eccf), clean tree. All 14
+  plan steps complete.
