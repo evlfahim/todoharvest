@@ -33,6 +33,19 @@ export {
   type ChurnOptions,
   type WindowStats
 } from "./churn.js";
+export { type FsAdapter, createNodeFsAdapter } from "./fs.js";
+export {
+  DepsAdapter,
+  buildImportGraph,
+  buildDepsIndex,
+  depsInfoFor,
+  isEntryPoint,
+  extractImportSpecs,
+  candidateTargets,
+  resolveRelativeSpec,
+  SCANNABLE_EXTENSIONS,
+  ENTRY_POINT_NAMES
+} from "./deps.js";
 
 /** Placeholder marker so the package has a real, typed public surface. */
 export interface HarvestOptions {
