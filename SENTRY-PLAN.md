@@ -32,7 +32,7 @@ Core is a standalone npm package with no `vscode` import: it exposes `harvest(op
 
 ## Steps
 - [x] 1. Scaffold the npm-workspaces monorepo (packages/core, packages/cli, packages/vscode) with TypeScript, vitest, eslint and an `npm test` root script; commit and verify with `npx vitest run --passWithNoTests`.
-- [ ] 2. Define core types (Marker, BlameInfo, ChurnInfo, RiskScore, HarvestResult) and implement the marker parser with owner/ticket/priority extraction; verify with `npx vitest run packages/core/test/parser.test.ts`.
+- [x] 2. Define core types (Marker, BlameInfo, ChurnInfo, RiskScore, HarvestResult) and implement the marker parser with owner/ticket/priority extraction; verify with `npx vitest run packages/core/test/parser.test.ts`.
 - [ ] 3. Add a git fixture builder that creates a temp repo with scripted commits, authors and dates, reused by every git test; verify with `npx vitest run packages/core/test/fixture.test.ts`.
 - [ ] 4. Implement the blame adapter (`git blame --line-porcelain`, author/date/commit extraction, blob-hash cache) behind a GitAdapter interface; verify with `npx vitest run packages/core/test/blame.test.ts`.
 - [ ] 5. Implement the churn adapter (`git log --since`, per-file commit counts, contributors, last-touched, hotness percentile); verify with `npx vitest run packages/core/test/churn.test.ts`.
