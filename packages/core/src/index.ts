@@ -12,6 +12,17 @@ export const CORE_VERSION = "0.1.0";
 
 export * from "./types.js";
 export { parseMarkers, type ParseOptions } from "./parser.js";
+export {
+  type GitAdapter,
+  createExecGitAdapter
+} from "./git.js";
+export {
+  BlameAdapter,
+  parsePorcelain,
+  toBlameInfo,
+  type PorcelainLine,
+  type FileBlameCache
+} from "./blame.js";
 
 /** Placeholder marker so the package has a real, typed public surface. */
 export interface HarvestOptions {
