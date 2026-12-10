@@ -5,33 +5,79 @@ marker to its git blame author, age, file churn and reverse-dependency blast
 radius, ranks them by real risk, and emits a ready-to-paste GitHub issue or PR
 body instead of a flat list.
 
+Why it beats a flat TODO list:
+
+- **Risk-ranked, not counted** — a deterministic 0..100 score per marker from
+  kind, age, file hotness, blast radius, ownership and hunk recency.
+- **Git-joined** — every marker carries its blame author, commit, age in days,
+  per-file churn window and repo-wide hotness percentile.
+- **Blast radius** — reverse-dependency scan (TS/JS/Python) counts direct +
+  transitive importers and flags entry points.
+- **Ends in an action** — one-click GitHub issue body, PR checklist, Markdown
+  report, JSON, SARIF-lite, and dry-run `gh issue create` commands. No tokens,
+  no cloud, works offline.
+- **CI-friendly** — `--fail-over 70` gates the build on risk (not marker
+  count), and `--since <ref>` reports only newly introduced or newly orphaned
+  markers.
+
 See `SENTRY-PLAN.md` for the full plan.
 
-## Status
+All 14 build steps are complete: core engine, CLI, on-disk cache, VS Code
+extension shell, and docs verified by `node scripts/check-docs.mjs`.
 
-Step 13 of 14 complete: the core engine (parser, blame/churn/deps joins, risk
-ranking, `harvest()` orchestrator, baseline diff, renderers), the `harvest`
-CLI, the on-disk cache (`cacheDir` option + `DiskCache`), and the VS Code
-extension shell (tree view, code lens, "Copy GitHub issue body") are
-implemented. Final docs pass lands in step 14.
+## Requirements
 
-## VS Code extension
+- Node 20+ and npm
+- `git` on PATH (the only external requirement)
 
-`packages/vscode` is a thin shell over the core — the core never imports
-`vscode`, and the shell only wires the API:
+## Install & run
 
-- **Tree view** ("TodoHarvest" activity bar): files with markers, each
-  expanding to its ranked markers with risk, owner and blame tooltip.
-- **Code lens**: a `⚠ TODO risk 72 — @ada — 3 importers` lens above every
-  marker line; clicking opens the marker.
-- **Commands**: `TodoHarvest: Refresh harvest`,
-  `TodoHarvest: Copy GitHub issue body for marker` (renders the core's
-  issue body via `renderIssueBody()` and copies it to the clipboard).
+```sh
+npm install          # install all workspaces
+npm run build        # tsc -b for core/cli, esbuild for vscode
+npm test             # vitest run (root script)
+npm run lint         # eslint (flat config)
+```
 
-Build it with `npm run -w packages/vscode build` (esbuild bundle, `vscode`
-externalized). The headless harness in `packages/vscode/test/extension.test.ts`
-exercises the providers with a mock vscode API and calls `harvest()` directly
-over a fixture repo — no VS Code launch required.
+Smoke-test the CLI on this repo:
+
+```sh
+node packages/cli/bin/harvest.mjs --format md .
+```
+
+## CLI
+
+The `harvest` command wraps the core engine (build first with `npm run build`):
+
+```sh
+node packages/cli/bin/harvest.mjs [dir] [options]
+# or, after `npm link` inside packages/cli: harvest [dir] [options]
+```
+
+| Flag | Meaning |
+| --- | --- |
+| `--format <md\|json\|sarif\|issue\|pr>` | Output format (default: `md`) |
+| `--top <n>` | Limit output to the top N markers by risk |
+| `--out <file>` | Write output to a file instead of stdout |
+| `--fail-over <n>` | Exit 1 when the max risk score exceeds `n` (CI gate on risk, not marker count) |
+| `--gh-dry-run` | Print shell-quoted `gh issue create` commands (never executes them; no tokens, works offline) |
+| `--since <ref>` | Baseline/diff mode: report only markers new since this git ref |
+| `--kinds <list>` | Comma-separated marker kinds (default: TODO,FIXME,HACK,XXX,BUG,NOTE) |
+| `--window-days <n>` | Churn window length in days (default: 90) |
+
+Exit codes: `0` success, `1` risk threshold exceeded (`--fail-over`),
+`2` usage error or runtime error (e.g. the directory is not a git repo).
+
+```sh
+# Ranked Markdown report for the current repo
+node packages/cli/bin/harvest.mjs --format md .
+
+# CI gate: fail the build when any marker scores above 70
+node packages/cli/bin/harvest.mjs --fail-over 70 --format sarif --out harvest.sarif .
+
+# Print ready-to-paste `gh issue create` commands for the top 5 markers
+node packages/cli/bin/harvest.mjs --gh-dry-run --top 5 .
+```
 
 ## Core usage
 
@@ -43,8 +89,37 @@ const result = await harvest({ repoRoot: "/path/to/repo" });
 // risk score; result.summary: totals by kind/owner and the max risk.
 ```
 
-Options: `kinds`, `weights`, `windowDays`, `now`, `files`, and injectable
-`fs`/`git` adapters (defaults: node fs + `git` CLI).
+Options: `kinds`, `weights`, `windowDays`, `now`, `files`, `since`, `cacheDir`,
+and injectable `fs`/`git` adapters (defaults: node fs + `git` CLI).
+
+### Risk model & config weights
+
+Every marker gets a deterministic 0..100 score built from six normalized
+components (each 0..1) multiplied by explicit weights. The defaults sum to 100:
+
+| Component | Weight | What it measures |
+| --- | --- | --- |
+| `kind` | 20 | Marker severity: HACK/XXX/BUG = 1.0, FIXME = 0.7, TODO = 0.4, NOTE = 0.1 |
+| `age` | 15 | Blame age in days, saturating at 365 days |
+| `churn` | 20 | Repo-wide hotness percentile of the file (0..100) |
+| `blast` | 25 | Log-scaled direct + transitive importer count (entry points saturate at 1) |
+| `ownership` | 10 | Unowned = 1.0; owner matches blame = 0.1; owner disagrees = 0.4 |
+| `recency` | 10 | How recently the file was touched (linear over a 90-day window) |
+
+Tune them by passing `weights` to `harvest()` (or `DEFAULT_RISK_WEIGHTS` from
+the core to start from):
+
+```ts
+import { harvest, DEFAULT_RISK_WEIGHTS } from "@todoharvest/core";
+
+const result = await harvest({
+  repoRoot: ".",
+  weights: { ...DEFAULT_RISK_WEIGHTS, blast: 40, kind: 10 }
+});
+```
+
+Ranking is fully deterministic: score desc, then file, line, column, kind and
+text asc — identical inputs always produce identical ranks.
 
 ### On-disk cache
 
@@ -101,39 +176,99 @@ console.log(render(result, "pr", { top: 10 })); // checklist PR for the top 10
 Golden files for every format live in `packages/core/test/golden/`;
 regenerate with `REGEN_GOLDEN=1 npx vitest run packages/core/test/render.test.ts`.
 
-## CLI
+## CI gating
 
-The `harvest` command wraps the core engine (build first with `npm run build`):
+Gate the build on risk, not marker count:
 
-```sh
-node packages/cli/bin/harvest.mjs [dir] [options]
-# or, after `npm link` inside packages/cli: harvest [dir] [options]
+```yaml
+# .github/workflows/todo-gate.yml
+- run: npm ci && npm run build
+- name: TodoHarvest risk gate
+  run: node packages/cli/bin/harvest.mjs --fail-over 70 --format sarif --out harvest.sarif .
+- name: Only new markers since the base ref
+  run: node packages/cli/bin/harvest.mjs --since origin/main --fail-over 70 --format json .
 ```
 
-| Flag | Meaning |
-| --- | --- |
-| `--format <md\|json\|sarif\|issue\|pr>` | Output format (default: `md`) |
-| `--top <n>` | Limit output to the top N markers by risk |
-| `--out <file>` | Write output to a file instead of stdout |
-| `--fail-over <n>` | Exit 1 when the max risk score exceeds `n` (CI gate on risk, not marker count) |
-| `--gh-dry-run` | Print shell-quoted `gh issue create` commands (never executes them; no tokens, works offline) |
-| `--since <ref>` | Baseline/diff mode: report only markers new since this git ref |
-| `--kinds <list>` | Comma-separated marker kinds (default: TODO,FIXME,HACK,XXX,BUG,NOTE) |
-| `--window-days <n>` | Churn window length in days (default: 90) |
+`--fail-over 70` exits 1 when any marker scores above 70. Combine with
+`--since <ref>` in pull-request builds so only newly introduced or newly
+orphaned markers can fail the gate. `--gh-dry-run` prints the exact
+`gh issue create` commands for triage without ever calling the API.
 
-Exit codes: `0` success, `1` risk threshold exceeded (`--fail-over`),
-`2` usage error or runtime error (e.g. the directory is not a git repo).
+## VS Code extension
 
-```sh
-# Ranked Markdown report for the current repo
-node packages/cli/bin/harvest.mjs --format md .
+`packages/vscode` is a thin shell over the core — the core never imports
+`vscode`, and the shell only wires the API:
 
-# CI gate: fail the build when any marker scores above 70
-node packages/cli/bin/harvest.mjs --fail-over 70 --format sarif --out harvest.sarif .
+- **Tree view** ("TodoHarvest" activity bar): files with markers, each
+  expanding to its ranked markers with risk, owner and blame tooltip.
+- **Code lens**: a `⚠ TODO risk 72 — @ada — 3 importers` lens above every
+  marker line; clicking opens the marker.
+- **Commands**: `TodoHarvest: Refresh harvest`,
+  `TodoHarvest: Copy GitHub issue body for marker` (renders the core's
+  issue body via `renderIssueBody()` and copies it to the clipboard).
 
-# Print ready-to-paste `gh issue create` commands for the top 5 markers
-node packages/cli/bin/harvest.mjs --gh-dry-run --top 5 .
+Build it with `npm run -w packages/vscode build` (esbuild bundle, `vscode`
+externalized). The headless harness in `packages/vscode/test/extension.test.ts`
+exercises the providers with a mock vscode API and calls `harvest()` directly
+over a fixture repo — no VS Code launch required.
+
+## Wrapping the core as a plugin
+
+The core is a standalone package with **zero runtime dependencies** and no
+`vscode`/`node:fs`/`node:child_process` imports in the engine itself — all I/O
+goes through two injectable adapters. That is what lets the same engine power
+the CLI, the VS Code extension, a GitHub Action or a browser worker.
+
+The two seams:
+
+```ts
+interface GitAdapter {
+  /** Run `git <args...>` and resolve with stdout. */
+  run(args: string[]): Promise<string>;
+}
+
+interface FsAdapter {
+  /** Read a repo-relative file; `null` when missing/unreadable. */
+  readFile(relPath: string): Promise<string | null>;
+  /** Optional: list repo-relative files under a directory prefix. */
+  listFiles?(dir?: string): Promise<string[]>;
+}
 ```
+
+Step-by-step recipe for a new host (GitHub Action, browser worker, web app):
+
+1. **Install the core**: `npm i @todoharvest/core` (or link the workspace
+   package). It returns plain JSON — no classes, no callbacks.
+2. **Provide a `GitAdapter`.** On a machine with git (Action, Node host), use
+   the built-in default: `createExecGitAdapter(repoRoot)`. In a browser or
+   sandbox, implement `run(args)` yourself — e.g. map the handful of commands
+   the engine issues (`blame --line-porcelain`, `log`, `ls-files`, `show`)
+   onto isomorphic-git or a fetch-based API.
+3. **Provide an `FsAdapter`.** Default: `createNodeFsAdapter(root)`. For a
+   virtual FS, implement `readFile(relPath)` (return `null` for missing
+   files) and optionally `listFiles(dir)`; without `listFiles` the engine
+   falls back to `git ls-files`, so a git-only shim is enough.
+4. **Call `harvest(opts)`** with your adapters plus any of `kinds`, `weights`,
+   `windowDays`, `now`, `files`, `since`, `cacheDir`:
+
+   ```ts
+   import { harvest, render } from "@todoharvest/core";
+
+   const result = await harvest({
+     repoRoot: virtualRoot,
+     fs: myVirtualFs,   // FsAdapter
+     git: myGitShim,    // GitAdapter
+     weights: { ...DEFAULT_RISK_WEIGHTS, blast: 40 }
+   });
+   ```
+
+5. **Render or consume the JSON.** `render(result, "md" | "json" | "sarif" |
+   "issue" | "pr")` for documents, or read `result.markers` / `result.summary`
+   directly. `HARVEST_RESULT_SCHEMA` describes the shape for validation.
+6. **Keep the host thin.** The VS Code extension (`packages/vscode/src/`) is
+   the reference implementation: it constructs adapters from `workspaceRoot`,
+   calls `harvest()`, and renders a tree view + code lens from the JSON. Copy
+   that pattern — no engine logic should live in the host.
 
 ## Layout
 
@@ -145,30 +280,12 @@ npm workspaces monorepo (TypeScript, ESM, Node 20+):
   `runCli(argv, io)` returning the exit code; `bin/harvest.mjs` is a thin shim.
 - `packages/vscode` — thin VS Code extension shell over the core (esbuild bundle).
 
-## Requirements
-
-- Node 20+ and npm
-- `git` on PATH (the only external requirement)
-
-## Run
-
-```sh
-npm install          # install all workspaces
-npm run build        # tsc -b for core/cli, esbuild for vscode
-npm test             # vitest run (root script)
-npm run lint         # eslint (flat config)
-```
-
-Smoke-test the CLI:
-
-```sh
-node packages/cli/bin/harvest.mjs --format md .
-```
-
 ## Tests
 
 Vitest picks up `packages/*/test/**/*.test.ts`. Git-dependent tests use a
-generated throwaway fixture repo in the OS temp folder (fixture builder lands
-in step 3). CLI tests (`packages/cli/test/cli.test.ts`) cover every format,
-`--top`, `--out`, `--fail-over` exit codes, `--gh-dry-run`, `--kinds` and
-usage errors.
+generated throwaway fixture repo in the OS temp folder (created and deleted by
+the fixture builder in `packages/core/test/helpers/fixture.ts` — nothing is
+written inside the repo). CLI tests (`packages/cli/test/cli.test.ts`) cover
+every format, `--top`, `--out`, `--fail-over` exit codes, `--gh-dry-run`,
+`--kinds` and usage errors. Render tests compare against golden files in
+`packages/core/test/golden/`.
