@@ -1,0 +1,18 @@
+{
+  "name": "@todoharvest/core",
+  "version": "0.1.0",
+  "description": "Zero-dependency harvest engine: markers, blame, churn, blast radius, risk ranking",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": ["dist"],
+  "scripts": {
+    "build": "tsc -b"
+  }
+}

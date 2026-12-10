@@ -1,0 +1,49 @@
+# TodoHarvest
+
+Local-first harvester that finds every TODO/FIXME/HACK in a repo, joins each
+marker to its git blame author, age, file churn and reverse-dependency blast
+radius, ranks them by real risk, and emits a ready-to-paste GitHub issue or PR
+body instead of a flat list.
+
+See `SENTRY-PLAN.md` for the full plan.
+
+## Status
+
+Step 1 of 14 complete: monorepo scaffold. The engine modules (parser, blame,
+churn, deps, risk, harvest, renderers), CLI, and VS Code wiring land in later
+steps.
+
+## Layout
+
+npm workspaces monorepo (TypeScript, ESM, Node 20+):
+
+- `packages/core` — zero runtime dependencies. Pure harvest engine with
+  injectable `GitAdapter`/`FsAdapter`; exposes `harvest(opts): Promise<HarvestResult>`.
+- `packages/cli` — `harvest` command (commander).
+- `packages/vscode` — thin VS Code extension shell over the core (esbuild bundle).
+
+## Requirements
+
+- Node 20+ and npm
+- `git` on PATH (the only external requirement)
+
+## Run
+
+```sh
+npm install          # install all workspaces
+npm run build        # tsc -b for core/cli, esbuild for vscode
+npm test             # vitest run (root script)
+npm run lint         # eslint (flat config)
+```
+
+Smoke-test the CLI shim:
+
+```sh
+node packages/cli/bin/harvest.mjs
+```
+
+## Tests
+
+Vitest picks up `packages/*/test/**/*.test.ts`. Git-dependent tests use a
+generated throwaway fixture repo in the OS temp folder (fixture builder lands
+in step 3).

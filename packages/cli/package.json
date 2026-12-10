@@ -1,0 +1,16 @@
+{
+  "name": "@todoharvest/cli",
+  "version": "0.1.0",
+  "description": "Command-line front-end for TodoHarvest",
+  "type": "module",
+  "bin": {
+    "harvest": "./bin/harvest.mjs"
+  },
+  "scripts": {
+    "build": "tsc -b"
+  },
+  "dependencies": {
+    "@todoharvest/core": "0.1.0",
+    "commander": "^12.1.0"
+  }
+}

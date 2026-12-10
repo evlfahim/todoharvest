@@ -1,0 +1,31 @@
+{
+  "name": "@todoharvest/vscode",
+  "version": "0.1.0",
+  "description": "VS Code extension shell over @todoharvest/core (tree view, code lens, copy issue body)",
+  "private": true,
+  "type": "module",
+  "main": "./dist/extension.js",
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "categories": ["Other"],
+  "activationEvents": [],
+  "contributes": {
+    "commands": [
+      {
+        "command": "todoharvest.copyIssueBody",
+        "title": "TodoHarvest: Copy GitHub issue body for marker"
+      }
+    ]
+  },
+  "scripts": {
+    "build": "esbuild src/extension.ts --bundle --outfile=dist/extension.js --external:vscode --format=cjs --platform=node"
+  },
+  "dependencies": {
+    "@todoharvest/core": "0.1.0"
+  },
+  "devDependencies": {
+    "@types/vscode": "^1.90.0",
+    "esbuild": "^0.24.0"
+  }
+}
