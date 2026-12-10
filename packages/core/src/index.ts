@@ -70,3 +70,15 @@ export {
   type BaselineDiff
 } from "./baseline.js";
 export { HARVEST_RESULT_SCHEMA, writeSchemaFile } from "./schema.js";
+export {
+  render,
+  renderMarkdown,
+  renderJson,
+  renderSarif,
+  renderIssueBody,
+  renderPrBody,
+  sarifLevelFor,
+  type RenderFormat,
+  type RenderOptions,
+  type SarifLevel
+} from "./render.js";

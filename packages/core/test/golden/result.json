@@ -1,0 +1,160 @@
+{
+  "version": "0.1.0",
+  "generatedAt": "2024-06-01T12:00:00.000Z",
+  "markers": [
+    {
+      "marker": {
+        "kind": "TODO",
+        "file": "src/main.ts",
+        "line": 3,
+        "column": 4,
+        "text": "wire up the CLI @ada #12 !2",
+        "comment": "wire up the CLI @ada #12 !2",
+        "owner": "ada",
+        "tickets": [
+          "12"
+        ],
+        "priority": 2,
+        "continuation": []
+      },
+      "blame": {
+        "author": "Ada Lovelace",
+        "authorEmail": "ada-lovelace@example.com",
+        "commit": "95b55550bd5b4ee5c5ce89a2b009fad7fb4a8285",
+        "date": "2023-04-07T09:00:00.000Z",
+        "ageDays": 421,
+        "message": "initial scaffold"
+      },
+      "churn": {
+        "commits90d": 0,
+        "contributors90d": 0,
+        "lastTouched": "2023-04-07T09:00:00+00:00",
+        "linesAddedSlope": 0,
+        "hotnessPercentile": 0
+      },
+      "deps": {
+        "directImporters": 0,
+        "transitiveImporters": 0,
+        "isEntryPoint": true
+      },
+      "risk": {
+        "score": 52,
+        "breakdown": {
+          "kind": 0.4,
+          "age": 1,
+          "churn": 0,
+          "blast": 1,
+          "ownership": 0.4,
+          "recency": 0
+        },
+        "rank": 1
+      }
+    },
+    {
+      "marker": {
+        "kind": "FIXME",
+        "file": "src/hot.ts",
+        "line": 1,
+        "column": 4,
+        "text": "this module is a mess @bob #PROJ-456",
+        "comment": "this module is a mess @bob #PROJ-456",
+        "owner": "bob",
+        "tickets": [
+          "PROJ-456"
+        ],
+        "continuation": []
+      },
+      "blame": {
+        "author": "Ada Lovelace",
+        "authorEmail": "ada-lovelace@example.com",
+        "commit": "95b55550bd5b4ee5c5ce89a2b009fad7fb4a8285",
+        "date": "2023-04-07T09:00:00.000Z",
+        "ageDays": 421,
+        "message": "initial scaffold"
+      },
+      "churn": {
+        "commits90d": 1,
+        "contributors90d": 1,
+        "lastTouched": "2024-05-20T10:00:00+00:00",
+        "linesAddedSlope": 0.033,
+        "hotnessPercentile": 0
+      },
+      "deps": {
+        "directImporters": 2,
+        "transitiveImporters": 0,
+        "isEntryPoint": false
+      },
+      "risk": {
+        "score": 50.7,
+        "breakdown": {
+          "kind": 0.7,
+          "age": 1,
+          "churn": 0,
+          "blast": 0.3608488067145302,
+          "ownership": 0.4,
+          "recency": 0.8657407407407407
+        },
+        "rank": 2
+      }
+    },
+    {
+      "marker": {
+        "kind": "HACK",
+        "file": "pkg/cold.py",
+        "line": 1,
+        "column": 3,
+        "text": "rewrite this with dataclasses @carol",
+        "comment": "rewrite this with dataclasses @carol",
+        "owner": "carol",
+        "tickets": [],
+        "continuation": []
+      },
+      "blame": {
+        "author": "Ada Lovelace",
+        "authorEmail": "ada-lovelace@example.com",
+        "commit": "95b55550bd5b4ee5c5ce89a2b009fad7fb4a8285",
+        "date": "2023-04-07T09:00:00.000Z",
+        "ageDays": 421,
+        "message": "initial scaffold"
+      },
+      "churn": {
+        "commits90d": 0,
+        "contributors90d": 0,
+        "lastTouched": "2023-04-07T09:00:00+00:00",
+        "linesAddedSlope": 0,
+        "hotnessPercentile": 0
+      },
+      "deps": {
+        "directImporters": 0,
+        "transitiveImporters": 0,
+        "isEntryPoint": false
+      },
+      "risk": {
+        "score": 39,
+        "breakdown": {
+          "kind": 1,
+          "age": 1,
+          "churn": 0,
+          "blast": 0,
+          "ownership": 0.4,
+          "recency": 0
+        },
+        "rank": 3
+      }
+    }
+  ],
+  "summary": {
+    "totalMarkers": 3,
+    "byKind": {
+      "TODO": 1,
+      "FIXME": 1,
+      "HACK": 1
+    },
+    "byOwner": {
+      "ada": 1,
+      "bob": 1,
+      "carol": 1
+    },
+    "maxRisk": 52
+  }
+}

@@ -1,0 +1,109 @@
+{
+  "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
+  "version": "2.1.0",
+  "runs": [
+    {
+      "tool": {
+        "driver": {
+          "name": "TodoHarvest",
+          "version": "0.1.0",
+          "informationUri": "https://github.com/jarvis-ai/todoharvest",
+          "rules": [
+            {
+              "id": "FIXME",
+              "name": "TodoHarvest.FIXME",
+              "shortDescription": {
+                "text": "Unresolved FIXME marker ranked by risk."
+              },
+              "defaultConfiguration": {
+                "level": "note"
+              }
+            },
+            {
+              "id": "HACK",
+              "name": "TodoHarvest.HACK",
+              "shortDescription": {
+                "text": "Unresolved HACK marker ranked by risk."
+              },
+              "defaultConfiguration": {
+                "level": "note"
+              }
+            },
+            {
+              "id": "TODO",
+              "name": "TodoHarvest.TODO",
+              "shortDescription": {
+                "text": "Unresolved TODO marker ranked by risk."
+              },
+              "defaultConfiguration": {
+                "level": "note"
+              }
+            }
+          ]
+        }
+      },
+      "results": [
+        {
+          "ruleId": "TODO",
+          "level": "warning",
+          "message": {
+            "text": "TODO at src/main.ts:3 — risk 52; owner @ada; 421d old (Ada Lovelace); blast radius 0 direct / 0 transitive importers. wire up the CLI @ada #12 !2"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/main.ts"
+                },
+                "region": {
+                  "startLine": 3,
+                  "startColumn": 4
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "FIXME",
+          "level": "warning",
+          "message": {
+            "text": "FIXME at src/hot.ts:1 — risk 50.7; owner @bob; 421d old (Ada Lovelace); blast radius 2 direct / 0 transitive importers. this module is a mess @bob #PROJ-456"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/hot.ts"
+                },
+                "region": {
+                  "startLine": 1,
+                  "startColumn": 4
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "HACK",
+          "level": "note",
+          "message": {
+            "text": "HACK at pkg/cold.py:1 — risk 39; owner @carol; 421d old (Ada Lovelace); blast radius 0 direct / 0 transitive importers. rewrite this with dataclasses @carol"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "pkg/cold.py"
+                },
+                "region": {
+                  "startLine": 1,
+                  "startColumn": 3
+                }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -44,6 +44,30 @@ The baseline scan reads file contents at the ref via `git show <ref>:<path>`
 (no checkout needed). The exported `HARVEST_RESULT_SCHEMA` (JSON Schema
 draft 2020-12) and `writeSchemaFile()` describe/emit the result format.
 
+### Output renderers
+
+`render(result, format, opts?)` turns a `HarvestResult` into a paste-ready
+document. All renderers are pure functions and never embed the absolute
+repo path, so output is reproducible:
+
+| Format | Function | Output |
+| --- | --- | --- |
+| `"md"` | `renderMarkdown` | Ranked Markdown report: summary table + per-marker blame/churn/blast/risk detail |
+| `"json"` | `renderJson` | Pretty-printed result JSON (repoRoot stripped) |
+| `"sarif"` | `renderSarif` | SARIF-lite (SARIF 2.1.0 subset): one rule per kind, one result per marker, level from risk (≥70 error, ≥40 warning, else note) |
+| `"issue"` | `renderIssueBody` | GitHub issue body for the top marker: risk, blast radius, repro steps, suggested fix |
+| `"pr"` | `renderPrBody` | GitHub PR body with a checkbox checklist over the markers |
+
+```ts
+import { harvest, render } from "@todoharvest/core";
+const result = await harvest({ repoRoot: "." });
+console.log(render(result, "issue"));          // paste into a new GitHub issue
+console.log(render(result, "pr", { top: 10 })); // checklist PR for the top 10
+```
+
+Golden files for every format live in `packages/core/test/golden/`;
+regenerate with `REGEN_GOLDEN=1 npx vitest run packages/core/test/render.test.ts`.
+
 ## Layout
 
 npm workspaces monorepo (TypeScript, ESM, Node 20+):
