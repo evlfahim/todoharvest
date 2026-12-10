@@ -13,10 +13,40 @@
   "contributes": {
     "commands": [
       {
+        "command": "todoharvest.refresh",
+        "title": "TodoHarvest: Refresh harvest"
+      },
+      {
         "command": "todoharvest.copyIssueBody",
         "title": "TodoHarvest: Copy GitHub issue body for marker"
       }
-    ]
+    ],
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "todoharvest",
+          "title": "TodoHarvest",
+          "icon": "resources/icon.svg"
+        }
+      ]
+    },
+    "views": {
+      "todoharvest": [
+        {
+          "id": "todoharvest.markers",
+          "name": "Markers by risk"
+        }
+      ]
+    },
+    "menus": {
+      "view/item/context": [
+        {
+          "command": "todoharvest.copyIssueBody",
+          "when": "view == todoharvest.markers && viewItem == todoharvestMarker",
+          "group": "inline"
+        }
+      ]
+    }
   },
   "scripts": {
     "build": "esbuild src/extension.ts --bundle --outfile=dist/extension.js --external:vscode --format=cjs --platform=node"

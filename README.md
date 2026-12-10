@@ -9,10 +9,29 @@ See `SENTRY-PLAN.md` for the full plan.
 
 ## Status
 
-Step 12 of 14 complete: the core engine (parser, blame/churn/deps joins, risk
+Step 13 of 14 complete: the core engine (parser, blame/churn/deps joins, risk
 ranking, `harvest()` orchestrator, baseline diff, renderers), the `harvest`
-CLI, and the on-disk cache (`cacheDir` option + `DiskCache`) are implemented.
-VS Code wiring and final docs land in later steps.
+CLI, the on-disk cache (`cacheDir` option + `DiskCache`), and the VS Code
+extension shell (tree view, code lens, "Copy GitHub issue body") are
+implemented. Final docs pass lands in step 14.
+
+## VS Code extension
+
+`packages/vscode` is a thin shell over the core — the core never imports
+`vscode`, and the shell only wires the API:
+
+- **Tree view** ("TodoHarvest" activity bar): files with markers, each
+  expanding to its ranked markers with risk, owner and blame tooltip.
+- **Code lens**: a `⚠ TODO risk 72 — @ada — 3 importers` lens above every
+  marker line; clicking opens the marker.
+- **Commands**: `TodoHarvest: Refresh harvest`,
+  `TodoHarvest: Copy GitHub issue body for marker` (renders the core's
+  issue body via `renderIssueBody()` and copies it to the clipboard).
+
+Build it with `npm run -w packages/vscode build` (esbuild bundle, `vscode`
+externalized). The headless harness in `packages/vscode/test/extension.test.ts`
+exercises the providers with a mock vscode API and calls `harvest()` directly
+over a fixture repo — no VS Code launch required.
 
 ## Core usage
 

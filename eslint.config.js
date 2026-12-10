@@ -27,7 +27,10 @@ export default tseslint.config(
     files: ["packages/vscode/**/*.ts"],
     rules: {
       // extension entry points export activate/deactivate consumed by VS Code
-      "@typescript-eslint/no-unused-vars": "off"
+      "@typescript-eslint/no-unused-vars": "off",
+      // the vscode API is injected as an untyped shim so providers stay
+      // headlessly testable; `any` is the deliberate boundary type here
+      "@typescript-eslint/no-explicit-any": "off"
     }
   }
 );
