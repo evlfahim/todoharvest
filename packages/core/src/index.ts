@@ -35,6 +35,23 @@ export {
 } from "./churn.js";
 export { type FsAdapter, createNodeFsAdapter } from "./fs.js";
 export {
+  DEFAULT_RISK_WEIGHTS,
+  AGE_SATURATION_DAYS,
+  BLAST_SATURATION_IMPORTERS,
+  RECENCY_WINDOW_DAYS,
+  kindComponent,
+  ageComponent,
+  churnComponent,
+  blastComponent,
+  ownershipComponent,
+  recencyComponent,
+  scoreMarkerRecord,
+  rankMarkers,
+  type RiskWeights,
+  type ScoreOptions,
+  type RankOptions
+} from "./risk.js";
+export {
   DepsAdapter,
   buildImportGraph,
   buildDepsIndex,
