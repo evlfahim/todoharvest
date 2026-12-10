@@ -64,3 +64,9 @@ export {
   ENTRY_POINT_NAMES
 } from "./deps.js";
 export { harvest, type HarvestOptions } from "./harvest.js";
+export {
+  diffAgainstBaseline,
+  type BaselineOptions,
+  type BaselineDiff
+} from "./baseline.js";
+export { HARVEST_RESULT_SCHEMA, writeSchemaFile } from "./schema.js";

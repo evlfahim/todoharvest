@@ -28,6 +28,22 @@ const result = await harvest({ repoRoot: "/path/to/repo" });
 Options: `kinds`, `weights`, `windowDays`, `now`, `files`, and injectable
 `fs`/`git` adapters (defaults: node fs + `git` CLI).
 
+### Baseline/diff mode
+
+Pass `since: <git-ref>` to report only markers that are **new** since that
+ref or **newly orphaned** (existed with an `@owner`, lost it since) — ideal
+for CI gates:
+
+```ts
+const result = await harvest({ repoRoot: "/path/to/repo", since: "origin/main" });
+// result.markers: only new/newly-orphaned markers, re-ranked 1..N
+// result.baseline: { ref, commit, newMarkers, newlyOrphaned }
+```
+
+The baseline scan reads file contents at the ref via `git show <ref>:<path>`
+(no checkout needed). The exported `HARVEST_RESULT_SCHEMA` (JSON Schema
+draft 2020-12) and `writeSchemaFile()` describe/emit the result format.
+
 ## Layout
 
 npm workspaces monorepo (TypeScript, ESM, Node 20+):

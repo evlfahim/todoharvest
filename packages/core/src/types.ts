@@ -105,6 +105,18 @@ export interface HarvestSummary {
   maxRisk: number;
 }
 
+/** Baseline/diff metadata, present when harvest() runs with `since`. */
+export interface BaselineInfo {
+  /** The git ref passed as `since` (e.g. "main~3" or a tag name). */
+  ref: string;
+  /** Full commit SHA the ref resolved to. */
+  commit: string;
+  /** Markers introduced after the baseline (not present at the ref). */
+  newMarkers: number;
+  /** Markers that existed at the baseline but lost their @owner since. */
+  newlyOrphaned: number;
+}
+
 /** Top-level result of harvest(). */
 export interface HarvestResult {
   /** Core engine version that produced this result. */
@@ -117,4 +129,10 @@ export interface HarvestResult {
   markers: MarkerRecord[];
   /** Aggregate summary. */
   summary: HarvestSummary;
+  /**
+   * Baseline/diff metadata. Present only when harvest() was called with
+   * `since`; in that mode `markers` contains only new or newly orphaned
+   * markers.
+   */
+  baseline?: BaselineInfo;
 }

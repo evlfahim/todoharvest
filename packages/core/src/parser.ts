@@ -21,6 +21,16 @@ const COMMENT_PRECEDERS = new Set(["/", "*", "#", ";", "%", "<", ">", "-", "!", 
 /** Comment prefixes recognized when scanning for continuation lines. */
 const GENERIC_COMMENT_PREFIXES = ["//", "/*", "*", "#", "--", ";", "%", "<!--"];
 
+/**
+ * A line that itself contains a marker keyword starts a NEW marker, so it can
+ * never be swallowed as a continuation line of the marker above it.
+ */
+function containsMarkerKeyword(line: string, kinds: readonly MarkerKind[]): boolean {
+  const re = buildMarkerRegex(kinds);
+  re.lastIndex = 0;
+  return re.test(line);
+}
+
 const NAMED_PRIORITY: Record<string, number> = {
   urgent: 1,
   high: 1,
@@ -119,9 +129,11 @@ export function parseMarkers(file: string, content: string, opts: ParseOptions =
       const afterKeyword = line.slice(re.lastIndex).replace(/^[ \t]*:[ \t]?/, "");
       const prefix = commentPrefixBefore(line, markerStart);
 
-      // Collect continuation lines below the marker line.
+      // Collect continuation lines below the marker line. A line that itself
+      // contains a marker keyword always starts a new marker instead.
       const continuation: string[] = [];
       for (let k = i + 1; k < lines.length && continuation.length < maxCont; k++) {
+        if (containsMarkerKeyword(lines[k]!, kinds)) break;
         if (!isContinuationLine(lines[k]!, prefix)) break;
         continuation.push(lines[k]!.trim());
       }

@@ -15,6 +15,7 @@
 
 import {
   DEFAULT_MARKER_KINDS,
+  type BaselineInfo,
   type HarvestResult,
   type MarkerKind,
   type MarkerRecord
@@ -25,6 +26,7 @@ import { BlameAdapter, toBlameInfo } from "./blame.js";
 import { ChurnAdapter, type ChurnOptions } from "./churn.js";
 import { DepsAdapter } from "./deps.js";
 import { rankMarkers, type RiskWeights } from "./risk.js";
+import { diffAgainstBaseline } from "./baseline.js";
 import { createNodeFsAdapter, type FsAdapter } from "./fs.js";
 import { createExecGitAdapter, type GitAdapter } from "./git.js";
 
@@ -55,6 +57,12 @@ export interface HarvestOptions {
    * cannot enumerate).
    */
   files?: string[];
+  /**
+   * Baseline/diff mode: a git ref (branch, tag or commit-ish). When set, the
+   * result contains only markers that are NEW since the ref or NEWLY
+   * ORPHANED (lost their @owner), and `result.baseline` describes the diff.
+   */
+  since?: string;
 }
 
 /**
@@ -127,14 +135,34 @@ export async function harvest(opts: HarvestOptions): Promise<HarvestResult> {
   }
 
   // 5. Score and rank deterministically.
-  const ranked = rankMarkers(records, { weights: opts.weights, now });
+  let ranked = rankMarkers(records, { weights: opts.weights, now });
+
+  // 6. Optional baseline/diff mode: keep only new or newly orphaned markers.
+  let baseline: BaselineInfo | undefined;
+  if (opts.since) {
+    const diff = await diffAgainstBaseline(git, files, ranked, {
+      since: opts.since,
+      kinds: kinds,
+      maxContinuationLines: opts.maxContinuationLines
+    });
+    const kept = [...diff.newMarkers, ...diff.newlyOrphaned];
+    // Re-rank the filtered set so ranks are contiguous 1..N.
+    ranked = rankMarkers(kept, { weights: opts.weights, now });
+    baseline = {
+      ref: diff.ref,
+      commit: diff.commit,
+      newMarkers: diff.newMarkers.length,
+      newlyOrphaned: diff.newlyOrphaned.length
+    };
+  }
 
   return {
     version: CORE_VERSION,
     generatedAt: now.toISOString(),
     repoRoot: opts.repoRoot,
     markers: ranked,
-    summary: summarize(ranked)
+    summary: summarize(ranked),
+    ...(baseline ? { baseline } : {})
   };
 }
 
