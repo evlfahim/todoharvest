@@ -43,3 +43,34 @@
   --gh-dry-run --top 1 emits one quoted command, --out writes the report.
   Committed (5f41422), clean tree.
 - 2026-12-10 15:52 Step 11 done: Step 11 complete: the `harvest` CLI is built on top of the core and verified. Built: - `packages/cli/src/index.ts` — `runCli(argv, io)` over commander with `--format md|json|sarif|issue|pr` (dispatched through core `render()`), `--top`, `--out` (writes to file, creates parent dirs), `--fail-over <n>` CI gate (exit 1 when max risk exceeds the threshold), `--gh-dry-run` (prints shell-quoted `gh issue create` commands, never executes them), plus `--since`, `--kinds`, `--window-days` passthrough. Fail-fast exit 2 when the target is not a usable git repo. Exit codes: 0 success, 1 threshold exceeded, 2 usage/runtime error. - `packages/cli/bin/harvest.mjs` — thin shim mapping the exit code. - `packages/cli/test/cli.test.ts` — 14 tests over a throwaway fixture repo covering every format, --top, --out, --fail-over (1 and 0), --gh-dry-run emission and quoting, --kinds filtering, usage errors, non-repo dir, and --help. - README updated with a CLI section (flags table, exit codes, examples) and status bumped to step 11. Verified: - `npx vitest run packages/cli/test/cli.test.ts` → 14/14; full `npm test` → 146/146; `npm run build` clean; `npx eslint .` clean. - Manual run on a temp fixture repo: `node packages/cli/bin/harvest.mjs --format md` renders the ranked report; `--fail-over 10` → exit 1, `--fail-over 100` → 0; bad format → 2; `--gh-dry-run --top 1` emits one quoted command; `--out` writes the report; `--format json` parses cleanly. - Committed (5f41422 + log a69ffda),
+- 2026-12-10 Step 12 done: On-disk cache + performance test. Built:
+  - `packages/core/src/cache.ts` — `DiskCache` (load/save/clear, atomic
+    tmp+rename write), per-file entries keyed by git blob hash (blame lines +
+    churn + deps), repo-wide churn window keyed by HEAD+windowDays+now,
+    version/corruption tolerance (bad cache = empty cache, never fatal),
+    injectable `CacheFs` (zero runtime deps), `serializeWindowStats`/
+    `deserializeWindowStats` helpers. Exported from core index.
+  - `harvest()` gained `cacheDir?: string`: loads cache before scan, seeds
+    ChurnAdapter from the cached window (zero `git log` calls), serves
+    per-file context from blob-hash-matched entries (zero `git blame` calls),
+    stores fully-computed entries, saves the window + file cache after the
+    run; a failed save never fails the harvest.
+  - `churn.ts`: `seedFromCache(window)` hydrates window/lastTouched caches.
+  - `packages/core/test/cache.test.ts` — 7 tests: document round-trip,
+    identical cold/warm results, warm run issues zero blame/log git calls
+    (counting GitAdapter), editing a file invalidates only that entry (new
+    marker gets fresh blame), corrupt/version-mismatched cache ignored,
+    DiskCache unit behavior (blob-hash + window key validation), and the
+    200-file synthetic repo perf test: warm re-run under a 15s budget
+    (measured ~1s warm vs ~2.6s cold standalone; test timeout 120s for
+    fixture setup under load).
+  Gotchas: fixture builder spawns a git process per commit, so the 200-file
+  repo uses ONE commit (two commits made fixture setup dominate runtime and
+  blew the 30s default timeout); vitest runs tests in parallel so wall-clock
+  per-test numbers are noisy — the budget assertion is on the measured warm
+  run itself, which is ~1s.
+  Verified: `npx vitest run packages/core/test/cache.test.ts` 7/7; full
+  `npm test` 153/153; `npm run build` clean; `npx eslint .` clean; manual
+  probe on a temp 200-file repo: cold 2646ms, warm 943ms, identical output.
+  Scratch probes and temp fixture/cache dirs deleted. README: cache section +
+  status -> step 12. Committed, clean tree.
