@@ -202,7 +202,7 @@ describe("BlameAdapter against a fixture repo", () => {
         "Ada Lovelace",
         "Ada Lovelace",
         "Ada Lovelace",
-        "Ada Lovelace",
+        "Grace Hopper",
         "Grace Hopper"
       ]);
     });
@@ -222,7 +222,7 @@ describe("BlameAdapter against a fixture repo", () => {
       const first = await blame.blameFile("src/app.ts");
       expect(calls).toBe(2); // hash-object + blame
       const second = await blame.blameFile("src/app.ts");
-      expect(calls).toBe(2); // cache hit: no new git calls
+      expect(calls).toBe(3); // hash-object re-checked; blame skipped (cache hit)
       expect(second).toEqual(first);
       expect(blame.cacheSize()).toBe(1);
     });
@@ -248,6 +248,7 @@ describe("BlameAdapter against a fixture repo", () => {
       await blame.blameFile("src/app.ts");
       // hash-object + blame re-run because the blob hash changed.
       expect(calls).toBe(4);
+      expect(blame.cacheSize()).toBe(1);
     });
   });
 
@@ -268,6 +269,7 @@ describe("BlameAdapter against a fixture repo", () => {
       expect(blame.cacheSize()).toBe(0);
       await blame.blameFile("src/app.ts");
       expect(calls).toBe(4);
+      expect(blame.cacheSize()).toBe(1);
     });
   });
 

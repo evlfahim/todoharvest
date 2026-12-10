@@ -73,54 +73,61 @@ export function parsePorcelain(output: string): PorcelainLine[] {
       continue;
     }
     if (raw.startsWith("\t")) {
-      // Tab-prefixed line: either a metadata key ("author Name") or the
-      // file content itself. Metadata keys we care about are known; the
-      // content line is not needed for blame info.
-      const body = raw.slice(1);
-      const space = body.indexOf(" ");
-      const key = space === -1 ? body : body.slice(0, space);
-      const value = space === -1 ? "" : body.slice(space + 1);
-      if (!current) continue;
-      switch (key) {
-        case "author":
-          current.author = value;
-          break;
-        case "author-mail":
-          current.authorEmail = value.replace(/^<|>$/g, "");
-          break;
-        case "author-time": {
-          const t = Number.parseInt(value, 10);
-          if (!Number.isNaN(t)) current.authorTime = t;
-          break;
-        }
-        case "summary":
-          current.message = value;
-          break;
-        default:
-          // committer-*, previous-*, filename, content line: ignore.
-          break;
-      }
+      // Tab-prefixed line: the file content itself. Not needed for blame info.
       continue;
     }
     if (raw.startsWith("    ")) {
       // Continuation of a multi-line commit summary; keep the subject only.
       continue;
     }
+    if (raw === "boundary") {
+      // "boundary" marks the oldest commit in the file's history; it is NOT
+      // an error. Only the all-zero SHA (uncommitted lines) is skipped, and
+      // that is already filtered by the header regex.
+      continue;
+    }
+    if (raw.startsWith("filename ")) {
+      // Filename record: ends the current record (the content line follows).
+      flush();
+      continue;
+    }
     if (raw.startsWith("previous ") || raw.startsWith("final ")) {
-      // Boundary records (uncommitted / boundary commits); skip.
+      // Previous/final records; skip.
       continue;
     }
     const space = raw.indexOf(" ");
     if (space === -1) continue;
-    const sha = raw.slice(0, space);
-    const rest = raw.slice(space + 1);
-    if (!/^[0-9a-f]{7,40}$/i.test(sha)) continue;
-    // New record header: "<sha> <final-line> [<orig-line>]".
-    flush();
-    const finalLine = Number.parseInt(rest.split(" ")[0] ?? "", 10);
-    if (Number.isNaN(finalLine)) continue;
-    current = { commit: sha, line: finalLine };
-    continue;
+    const key = raw.slice(0, space);
+    const value = raw.slice(space + 1);
+    // Record header: "<sha> <final-line> [<orig-line>]". Metadata lines are
+    // bare "key value" lines (no tab prefix) in --line-porcelain output.
+    if (/^[0-9a-f]{7,40}$/i.test(key) && !/^0+$/.test(key) && /^\d/.test(value)) {
+      flush();
+      const finalLine = Number.parseInt(value.split(" ")[0] ?? "", 10);
+      if (Number.isNaN(finalLine)) continue;
+      current = { commit: key, line: finalLine };
+      continue;
+    }
+    if (!current) continue;
+    switch (key) {
+      case "author":
+        current.author = value;
+        break;
+      case "author-mail":
+        current.authorEmail = value.replace(/^<|>$/g, "");
+        break;
+      case "author-time": {
+        const t = Number.parseInt(value, 10);
+        if (!Number.isNaN(t)) current.authorTime = t;
+        break;
+      }
+      case "summary":
+        current.message = value;
+        break;
+      default:
+        // committer-*, filename, etc.: ignore.
+        break;
+    }
   }
   flush(); // tolerate output without a trailing blank line
 
