@@ -23,6 +23,16 @@ export {
   type PorcelainLine,
   type FileBlameCache
 } from "./blame.js";
+export {
+  ChurnAdapter,
+  DEFAULT_WINDOW_DAYS,
+  parseLogNumstat,
+  parseLastTouched,
+  computeHotnessPercentiles,
+  normalizeNumstatPath,
+  type ChurnOptions,
+  type WindowStats
+} from "./churn.js";
 
 /** Placeholder marker so the package has a real, typed public surface. */
 export interface HarvestOptions {
