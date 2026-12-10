@@ -1,9 +1,17 @@
 #!/usr/bin/env node
 /**
- * harvest CLI entry point. The full commander-based implementation lands in
- * step 11; for now this is a thin smoke-test shim that proves the workspace
- * wiring (bin -> dist -> @todoharvest/core) works.
+ * harvest CLI entry point.
+ *
+ * Thin shim: imports the compiled CLI implementation from dist/ and maps its
+ * exit code onto process.exitCode. All logic lives in packages/cli/src so it
+ * is typechecked, linted and unit-testable.
  */
-import { CORE_VERSION } from "@todoharvest/core";
+import { runCli } from "../dist/index.js";
 
-console.log(`harvest (TodoHarvest core v${CORE_VERSION}) — CLI lands in step 11`);
+try {
+  process.exitCode = await runCli(process.argv.slice(2));
+} catch (err) {
+  const message = err instanceof Error ? err.message : String(err);
+  process.stderr.write(`harvest: unexpected error: ${message}\n`);
+  process.exitCode = 2;
+}

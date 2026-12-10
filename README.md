@@ -9,11 +9,10 @@ See `SENTRY-PLAN.md` for the full plan.
 
 ## Status
 
-Step 8 of 14 complete: the core engine is fully implemented — marker parser,
-git blame join, churn window, import-graph blast radius, deterministic risk
-ranking, and the `harvest()` orchestrator joining them all into a
-`HarvestResult`. Renderers, CLI, cache, VS Code wiring and docs land in later
-steps.
+Step 11 of 14 complete: the core engine (parser, blame/churn/deps joins, risk
+ranking, `harvest()` orchestrator, baseline diff, renderers) and the `harvest`
+CLI are implemented. On-disk cache, VS Code wiring and final docs land in
+later steps.
 
 ## Core usage
 
@@ -68,13 +67,48 @@ console.log(render(result, "pr", { top: 10 })); // checklist PR for the top 10
 Golden files for every format live in `packages/core/test/golden/`;
 regenerate with `REGEN_GOLDEN=1 npx vitest run packages/core/test/render.test.ts`.
 
+## CLI
+
+The `harvest` command wraps the core engine (build first with `npm run build`):
+
+```sh
+node packages/cli/bin/harvest.mjs [dir] [options]
+# or, after `npm link` inside packages/cli: harvest [dir] [options]
+```
+
+| Flag | Meaning |
+| --- | --- |
+| `--format <md\|json\|sarif\|issue\|pr>` | Output format (default: `md`) |
+| `--top <n>` | Limit output to the top N markers by risk |
+| `--out <file>` | Write output to a file instead of stdout |
+| `--fail-over <n>` | Exit 1 when the max risk score exceeds `n` (CI gate on risk, not marker count) |
+| `--gh-dry-run` | Print shell-quoted `gh issue create` commands (never executes them; no tokens, works offline) |
+| `--since <ref>` | Baseline/diff mode: report only markers new since this git ref |
+| `--kinds <list>` | Comma-separated marker kinds (default: TODO,FIXME,HACK,XXX,BUG,NOTE) |
+| `--window-days <n>` | Churn window length in days (default: 90) |
+
+Exit codes: `0` success, `1` risk threshold exceeded (`--fail-over`),
+`2` usage error or runtime error (e.g. the directory is not a git repo).
+
+```sh
+# Ranked Markdown report for the current repo
+node packages/cli/bin/harvest.mjs --format md .
+
+# CI gate: fail the build when any marker scores above 70
+node packages/cli/bin/harvest.mjs --fail-over 70 --format sarif --out harvest.sarif .
+
+# Print ready-to-paste `gh issue create` commands for the top 5 markers
+node packages/cli/bin/harvest.mjs --gh-dry-run --top 5 .
+```
+
 ## Layout
 
 npm workspaces monorepo (TypeScript, ESM, Node 20+):
 
 - `packages/core` — zero runtime dependencies. Pure harvest engine with
   injectable `GitAdapter`/`FsAdapter`; exposes `harvest(opts): Promise<HarvestResult>`.
-- `packages/cli` — `harvest` command (commander).
+- `packages/cli` — `harvest` command (commander). `src/index.ts` exports
+  `runCli(argv, io)` returning the exit code; `bin/harvest.mjs` is a thin shim.
 - `packages/vscode` — thin VS Code extension shell over the core (esbuild bundle).
 
 ## Requirements
@@ -91,14 +125,16 @@ npm test             # vitest run (root script)
 npm run lint         # eslint (flat config)
 ```
 
-Smoke-test the CLI shim:
+Smoke-test the CLI:
 
 ```sh
-node packages/cli/bin/harvest.mjs
+node packages/cli/bin/harvest.mjs --format md .
 ```
 
 ## Tests
 
 Vitest picks up `packages/*/test/**/*.test.ts`. Git-dependent tests use a
 generated throwaway fixture repo in the OS temp folder (fixture builder lands
-in step 3).
+in step 3). CLI tests (`packages/cli/test/cli.test.ts`) cover every format,
+`--top`, `--out`, `--fail-over` exit codes, `--gh-dry-run`, `--kinds` and
+usage errors.
