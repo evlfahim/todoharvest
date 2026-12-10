@@ -75,3 +75,39 @@
   Scratch probes and temp fixture/cache dirs deleted. README: cache section +
   status -> step 12. Committed, clean tree.
 - 2026-12-10 16:10 Step 12 done: Step 12 complete: on-disk cache + performance test on a 200-file synthetic repo. Built: - `packages/core/src/cache.ts` — `DiskCache` with blob-hash-keyed per-file blame/churn/deps entries and a HEAD+windowDays+now-keyed repo-wide churn window; atomic save (tmp+rename), corrupt/version-mismatched cache silently ignored, injectable `CacheFs` (zero runtime deps). Exported from the core index along with helpers and types. - `harvest()` gained a `cacheDir` option: loads the cache, seeds the ChurnAdapter from the cached window (zero `git log` calls on warm runs), serves per-file context from blob-hash-matched entries (zero `git blame` calls), stores fully-computed entries, and saves after the run; a failed save never fails the harvest. - `ChurnAdapter.seedFromCache()` hydrates window/last-touched caches from disk data. - `packages/core/test/cache.test.ts` — 7 tests: document round-trip, identical cold/warm results, warm run issues zero blame/log git calls (counting GitAdapter), editing a file invalidates only that entry, corrupt/version-mismatch tolerance, DiskCache unit behavior, and the 200-file perf test asserting a warm re-run finishes under a 15s budget (measured ~1s warm vs ~2.6s cold). Gotcha handled: the fixture builder spawns a git process per commit, so the 200-file repo uses a single commit — otherwise fixture setup dominated runtime and blew the default 30s timeout. Verified: `npx vitest run packages/core/test/cache.test.ts` → 7/7; full `npm test` → 153/15
+- 2026-12-10 12:20 Step 13 done: VS Code extension shell over the core.
+  Built:
+  - `packages/vscode/src/tree.ts` — pure data shaping (groupByFile,
+    markerLabel, markerTooltip) + `createTreeDataProvider(vscode, getLatest)`
+    with the vscode API injected (no static import), rendering
+    file -> marker nodes with open-marker commands and risk tooltips.
+  - `packages/vscode/src/codelens.ts` — `indexMarkersByLocation`,
+    `toRepoRelative` (fsPath -> repo-relative POSIX path), `lensLabel`
+    ("⚠ TODO risk 72 — @ada — 3 importers") + `createCodeLensProvider`
+    (injected vscode API).
+  - `packages/vscode/src/extension.ts` — activate(): tree view
+    `todoharvest.markers`, code lens provider over all file documents,
+    commands `todoharvest.refresh`, `todoharvest.openMarker`,
+    `todoharvest.copyIssueBody` (renderIssueBody -> clipboard); harvest runs
+    over the workspace folder with globalStorage cacheDir; exports
+    runHarvest/copyIssueBody/openMarker for the headless harness.
+  - `packages/vscode/package.json` — contributes activity-bar container,
+    tree view, commands, and an inline view/item context menu for
+    copy-issue-body; esbuild build script unchanged.
+  - `packages/vscode/resources/icon.svg` — activity bar icon.
+  - `packages/vscode/test/extension.test.ts` — 9 headless tests: only
+    extension.ts imports vscode (source scan), the built bundle keeps
+    `require("vscode")` externalized, tree/lens data shaping, providers over
+    a mock vscode API, and a direct `harvest()` harness over a fixture repo
+    asserting joined blame/churn/deps/risk + deterministic ranks + issue
+    bodies.
+  Gotchas: fixture commits dated 2024 fall outside the default 90-day churn
+  window, so tests pin `now: 2024-01-20`; core marker keys are repo-relative
+  POSIX paths while VS Code fsPath uses OS separators — the lens provider
+  normalizes via `toRepoRelative`. eslint: `no-explicit-any` off for
+  packages/vscode (injected untyped vscode shim is the deliberate boundary).
+  Verified: `npm run -w packages/vscode build` clean (49.1kb bundle);
+  `npx tsc -b` clean; `npx vitest run packages/vscode/test/extension.test.ts`
+  9/9; full `npm test` 162/162; `npx eslint .` clean; `grep -rn vscode
+  packages/core/src` empty (core stays host-agnostic). README: VS Code
+  section + status -> step 13. Committed, clean tree.
