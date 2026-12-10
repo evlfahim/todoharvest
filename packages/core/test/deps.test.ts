@@ -24,6 +24,9 @@ function memFs(files: Record<string, string>): FsAdapter {
   return {
     async readFile(relPath: string): Promise<string | null> {
       return Object.hasOwn(files, relPath) ? files[relPath]! : null;
+    },
+    async listFiles(): Promise<string[]> {
+      return Object.keys(files);
     }
   };
 }
@@ -96,8 +99,8 @@ from pkg.deep.mod import thing
       "os",
       "pkg.helper",
       "pkg.other",
-      ".sibling",
-      "..parentmod",
+      ".",
+      "..",
       "pkg.deep.mod"
     ]);
   });
@@ -133,7 +136,9 @@ describe("isEntryPoint", () => {
   it("treats Python package entries as entry points", () => {
     expect(isEntryPoint("pkg/__main__.py", 0)).toBe(true);
     expect(isEntryPoint("src/main.py", 0)).toBe(true);
+    // Entry detection is name-driven: a generic module is never an entry.
     expect(isEntryPoint("src/util.py", 0)).toBe(false);
+    expect(isEntryPoint("src/index.ts", 0)).toBe(true);
   });
 });
 
@@ -203,9 +208,12 @@ describe("buildDepsIndex", () => {
       isEntryPoint: false
     });
     const hub = index.get("src/hub.ts")!;
-    expect(hub).toEqual({ directImporters: 1, transitiveImporters: 1, isEntryPoint: false });
+    // app reaches hub only through its direct importer (app), so hub has no
+    // transitive importers of its own.
+    expect(hub).toEqual({ directImporters: 1, transitiveImporters: 0, isEntryPoint: false });
     const mid = index.get("src/mid.ts")!;
-    expect(mid).toEqual({ directImporters: 1, transitiveImporters: 0, isEntryPoint: false });
+    // app reaches mid transitively through hub.
+    expect(mid).toEqual({ directImporters: 1, transitiveImporters: 1, isEntryPoint: false });
   });
 
   it("flags roots as entry points and counts a diamond correctly", async () => {
@@ -249,6 +257,9 @@ describe("DepsAdapter", () => {
       async readFile(relPath: string): Promise<string | null> {
         reads += 1;
         return Object.hasOwn(files, relPath) ? files[relPath]! : null;
+      },
+      async listFiles(): Promise<string[]> {
+        return Object.keys(files);
       }
     };
     const adapter = new DepsAdapter(countingFs);

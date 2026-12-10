@@ -40,13 +40,10 @@ export const ENTRY_POINT_NAMES = new Set(["main", "index", "cli", "app", "server
 /** Python files that act as entry points regardless of importers. */
 const PYTHON_ENTRY_NAMES = new Set(["__main__", "main", "cli"]);
 
-/** Directories that mark a Python file as part of a package. */
-const PYTHON_PACKAGE_DIRS = new Set(["src", "lib", "app", "pkg"]);
-
 /**
  * A file is an entry point when nothing imports it AND it looks like a root
- * of execution: repo-root level, a well-known entry name, or a Python
- * package entry (`__main__.py`, or `main.py` inside src/lib/app/pkg).
+ * of execution: a well-known entry name at any depth (main/index/cli/app/
+ * server), or a Python entry (`__main__.py`, `main.py`, `cli.py`).
  */
 export function isEntryPoint(relPath: string, importerCount: number): boolean {
   if (importerCount > 0) return false;
@@ -54,17 +51,11 @@ export function isEntryPoint(relPath: string, importerCount: number): boolean {
   const parts = normalized.split("/");
   const base = parts[parts.length - 1] ?? "";
   const stem = base.replace(/\.[^.]*$/, "");
-  if (normalized.includes("/")) {
-    if (base === "__main__.py") return true;
-    // Python entry points: main.py/cli.py inside a package directory
-    // (src/lib/app/pkg), or any .py file directly at the repo root.
-    if (base.endsWith(".py")) {
-      if (PYTHON_ENTRY_NAMES.has(stem)) return true;
-      return PYTHON_PACKAGE_DIRS.has(parts[0]!);
-    }
-    return false;
-  }
-  // Repo-root level file: entry point only for well-known names.
+  if (base === "__main__.py") return true;
+  // Python entry points are name-driven: main.py/cli.py/__main__.py anywhere.
+  // A generic module inside src/lib/app/pkg (e.g. util.py) is NOT an entry.
+  if (base.endsWith(".py")) return PYTHON_ENTRY_NAMES.has(stem);
+  // TS/JS: well-known entry names count at any depth (src/main.ts, index.ts).
   return ENTRY_POINT_NAMES.has(stem);
 }
 
@@ -163,20 +154,22 @@ export function extractImportSpecs(relPath: string, content: string): string[] {
     for (const m of stripped.matchAll(importRe)) {
       for (const name of m[1]!.split(",")) found.push(name.trim());
     }
-    const fromRe = /^\s*from\s+(\.*[A-Za-z_][\w.]*)\s+import\b/gm;
-    for (const m of stripped.matchAll(fromRe)) found.push(m[1]!);
+    // `from <dots><module> import <names>`: the relative dots and the module
+    // are joined into one specifier ("." + "sibling" -> ".sibling"), which
+    // resolveRelativeSpec then resolves against the importer's directory.
+    // The module part is optional so bare `from . import x` yields ".".
+    const fromRe = /^\s*from\s+(\.*)([A-Za-z_][\w.]*)?\s+import\b/gm;
+    for (const m of stripped.matchAll(fromRe)) found.push(`${m[1]!}${m[2] ?? ""}`);
   } else {
-    const patterns = [
-      /\bimport\s+[^;'"]*?from\s*["']([^"']+)["']/g,
-      /\bexport\s+[^;'"]*?from\s*["']([^"']+)["']/g,
-      /\bimport\s*["']([^"']+)["']/g,
-      /\brequire\s*\(\s*["']([^"']+)["']\s*\)/g,
-      /\bimport\s*\(\s*["']([^"']+)["']\s*\)/g
-    ];
-    for (const re of patterns) {
-      for (const m of content.matchAll(re)) {
-        if (m[1]) found.push(m[1]);
-      }
+    // Single alternation so matchAll yields specifiers in source order.
+    // The `import ... from` / `export ... from` forms are line-bounded
+    // (`[^\n;'"]*?`) so a later bare `import "x"` line can never be swallowed
+    // by an earlier statement's lazy span.
+    const re =
+      /\bimport\s+[^\n;'"]*?from\s*["']([^"']+)["']|\bexport\s+[^\n;'"]*?from\s*["']([^"']+)["']|\bimport\s*["']([^"']+)["']|\brequire\s*\(\s*["']([^"']+)["']\s*\)|\bimport\s*\(\s*["']([^"']+)["']\s*\)/g;
+    for (const m of content.matchAll(re)) {
+      const spec = m[1] ?? m[2] ?? m[3] ?? m[4] ?? m[5];
+      if (spec) found.push(spec);
     }
   }
   return [...new Set(found)];
@@ -307,15 +300,18 @@ export class DepsAdapter {
   }
 
   /**
-   * Default file listing: walk the repo root, skipping ignored directories.
-   * Overridable by subclasses or by passing a custom listFiles to
-   * buildDepsIndex directly.
+   * Default file listing: ask the FsAdapter for files under the repo root,
+   * falling back to walking process.cwd() when the adapter cannot enumerate
+   * (e.g. a virtual FS). Ignored directories are filtered out.
    */
   protected async listFiles(): Promise<string[]> {
+    if (this.fs.listFiles) {
+      const files = await this.fs.listFiles("");
+      return files.filter((f) => !IGNORED_DIRS.has(f.split("/")[0]!));
+    }
     const { readdir } = await import("node:fs/promises");
     const path = (await import("node:path")).default;
-    const root = (this.fs as { root?: string }).root;
-    const base = root ?? process.cwd();
+    const base = process.cwd();
     const out: string[] = [];
     const walk = async (dir: string, prefix: string): Promise<void> => {
       const entries = await readdir(path.join(base, dir), { withFileTypes: true });

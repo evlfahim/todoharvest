@@ -18,6 +18,12 @@ import path from "node:path";
 export interface FsAdapter {
   /** Read a repo-relative file; `null` when missing/unreadable. */
   readFile(relPath: string): Promise<string | null>;
+  /**
+   * List repo-relative file paths under an optional directory prefix
+   * (`""` = repo root). Used by the deps scanner to discover source files;
+   * adapters that cannot enumerate (e.g. virtual FS) may return [].
+   */
+  listFiles?(dir?: string): Promise<string[]>;
 }
 
 /**
@@ -32,6 +38,25 @@ export function createNodeFsAdapter(root: string): FsAdapter {
       } catch {
         return null;
       }
+    },
+    async listFiles(dir = ""): Promise<string[]> {
+      const { readdir } = await import("node:fs/promises");
+      const out: string[] = [];
+      const walk = async (rel: string): Promise<void> => {
+        let entries;
+        try {
+          entries = await readdir(path.join(root, rel), { withFileTypes: true });
+        } catch {
+          return;
+        }
+        for (const entry of entries) {
+          const child = rel === "" ? entry.name : `${rel}/${entry.name}`;
+          if (entry.isDirectory()) await walk(child);
+          else if (entry.isFile()) out.push(child);
+        }
+      };
+      await walk(dir);
+      return out;
     }
   };
 }
