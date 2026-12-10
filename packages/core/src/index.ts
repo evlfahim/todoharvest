@@ -35,6 +35,20 @@ export {
 } from "./churn.js";
 export { type FsAdapter, createNodeFsAdapter } from "./fs.js";
 export {
+  DiskCache,
+  createNodeCacheFs,
+  CACHE_FORMAT_VERSION,
+  CACHE_FILE_NAME,
+  serializeWindowStats,
+  deserializeWindowStats,
+  type CacheFs,
+  type CacheDocument,
+  type CachedFileEntry,
+  type CachedChurnWindow,
+  type SerializedWindowStats,
+  type DiskCacheOptions
+} from "./cache.js";
+export {
   DEFAULT_RISK_WEIGHTS,
   AGE_SATURATION_DAYS,
   BLAST_SATURATION_IMPORTERS,

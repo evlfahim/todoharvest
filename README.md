@@ -9,10 +9,10 @@ See `SENTRY-PLAN.md` for the full plan.
 
 ## Status
 
-Step 11 of 14 complete: the core engine (parser, blame/churn/deps joins, risk
-ranking, `harvest()` orchestrator, baseline diff, renderers) and the `harvest`
-CLI are implemented. On-disk cache, VS Code wiring and final docs land in
-later steps.
+Step 12 of 14 complete: the core engine (parser, blame/churn/deps joins, risk
+ranking, `harvest()` orchestrator, baseline diff, renderers), the `harvest`
+CLI, and the on-disk cache (`cacheDir` option + `DiskCache`) are implemented.
+VS Code wiring and final docs land in later steps.
 
 ## Core usage
 
@@ -26,6 +26,21 @@ const result = await harvest({ repoRoot: "/path/to/repo" });
 
 Options: `kinds`, `weights`, `windowDays`, `now`, `files`, and injectable
 `fs`/`git` adapters (defaults: node fs + `git` CLI).
+
+### On-disk cache
+
+Pass `cacheDir: <path>` to persist per-file blame/churn/deps context (keyed by
+git blob hash) and the repo-wide churn window (keyed by HEAD) to disk. Warm
+re-runs on an unchanged repo skip every `git blame`/`git log` invocation:
+
+```ts
+const result = await harvest({ repoRoot: "/path/to/repo", cacheDir: ".harvest-cache" });
+```
+
+Editing a file invalidates only that file's entry; a new commit invalidates
+the churn window. The cache file is written atomically and a corrupt or
+version-mismatched cache is silently ignored. The `DiskCache` class is also
+exported for direct use with an injectable `CacheFs`.
 
 ### Baseline/diff mode
 

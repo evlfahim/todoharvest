@@ -13,6 +13,8 @@
 
 import type { ChurnInfo } from "./types.js";
 import type { GitAdapter } from "./git.js";
+import type { CachedChurnWindow } from "./cache.js";
+import { deserializeWindowStats } from "./cache.js";
 
 /** Default trailing window for churn statistics, in days. */
 export const DEFAULT_WINDOW_DAYS = 90;
@@ -248,6 +250,23 @@ export class ChurnAdapter {
       linesAddedSlope: 0,
       hotnessPercentile: 0
     };
+  }
+
+  /**
+   * Seed the adapter from a cached churn window (e.g. loaded from disk).
+   * Subsequent `windowStats`/`lastTouchedMap`/`fileChurn` calls are served
+   * from the seed without any git invocation.
+   */
+  seedFromCache(window: CachedChurnWindow): void {
+    const stats = new Map<string, WindowStats>();
+    for (const [file, raw] of Object.entries(window.stats)) {
+      stats.set(file, deserializeWindowStats(raw));
+    }
+    this.windowCache = {
+      key: `${window.windowDays}:${window.now}`,
+      stats
+    };
+    this.touchedCache = new Map(Object.entries(window.lastTouched));
   }
 
   /** Drop cached window and last-touched data (e.g. after a checkout). */
