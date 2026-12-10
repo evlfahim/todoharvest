@@ -9,9 +9,24 @@ See `SENTRY-PLAN.md` for the full plan.
 
 ## Status
 
-Step 1 of 14 complete: monorepo scaffold. The engine modules (parser, blame,
-churn, deps, risk, harvest, renderers), CLI, and VS Code wiring land in later
+Step 8 of 14 complete: the core engine is fully implemented — marker parser,
+git blame join, churn window, import-graph blast radius, deterministic risk
+ranking, and the `harvest()` orchestrator joining them all into a
+`HarvestResult`. Renderers, CLI, cache, VS Code wiring and docs land in later
 steps.
+
+## Core usage
+
+```ts
+import { harvest } from "@todoharvest/core";
+
+const result = await harvest({ repoRoot: "/path/to/repo" });
+// result.markers: every marker joined with blame, churn, deps and a ranked
+// risk score; result.summary: totals by kind/owner and the max risk.
+```
+
+Options: `kinds`, `weights`, `windowDays`, `now`, `files`, and injectable
+`fs`/`git` adapters (defaults: node fs + `git` CLI).
 
 ## Layout
 

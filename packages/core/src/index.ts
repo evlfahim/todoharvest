@@ -63,15 +63,4 @@ export {
   SCANNABLE_EXTENSIONS,
   ENTRY_POINT_NAMES
 } from "./deps.js";
-
-/** Placeholder marker so the package has a real, typed public surface. */
-export interface HarvestOptions {
-  /** Absolute path to the repository root to scan. */
-  repoRoot: string;
-  /** Marker kinds to look for. Defaults to TODO/FIXME/HACK/XXX/BUG/NOTE. */
-  kinds?: string[];
-}
-
-export async function harvest(_opts: HarvestOptions): Promise<never> {
-  throw new Error("harvest() is not implemented yet — see SENTRY-PLAN.md step 8");
-}
+export { harvest, type HarvestOptions } from "./harvest.js";

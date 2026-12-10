@@ -6,9 +6,10 @@ describe("core scaffold", () => {
     expect(CORE_VERSION).toMatch(/^\d+\.\d+\.\d+$/);
   });
 
-  it("harvest() exists and is not implemented yet (step 8)", async () => {
-    await expect(harvest({ repoRoot: "/nonexistent" })).rejects.toThrow(
-      /not implemented yet/
-    );
+  it("harvest() returns an empty result for a missing repo root", async () => {
+    const result = await harvest({ repoRoot: "/nonexistent" });
+    expect(result.markers).toEqual([]);
+    expect(result.summary.totalMarkers).toBe(0);
+    expect(result.version).toBe(CORE_VERSION);
   });
 });

@@ -1,0 +1,164 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`harvest() on a fixture repo > matches the joined snapshot 1`] = `
+{
+  "generatedAt": "2024-06-01T12:00:00.000Z",
+  "markers": [
+    {
+      "blame": {
+        "ageDays": 421,
+        "author": "Ada Lovelace",
+        "authorEmail": "ada-lovelace@example.com",
+        "date": "2023-04-07T09:00:00.000Z",
+        "message": "initial scaffold",
+      },
+      "churn": {
+        "commits90d": 0,
+        "contributors90d": 0,
+        "hotnessPercentile": 0,
+        "lastTouched": "2023-04-07T09:00:00+00:00",
+        "linesAddedSlope": 0,
+      },
+      "deps": {
+        "directImporters": 0,
+        "isEntryPoint": true,
+        "transitiveImporters": 0,
+      },
+      "marker": {
+        "column": 4,
+        "comment": "wire up the CLI @ada #12 !2",
+        "continuation": [],
+        "file": "src/main.ts",
+        "kind": "TODO",
+        "line": 3,
+        "owner": "ada",
+        "priority": 2,
+        "text": "wire up the CLI @ada #12 !2",
+        "tickets": [
+          "12",
+        ],
+      },
+      "risk": {
+        "breakdown": {
+          "age": 1,
+          "blast": 1,
+          "churn": 0,
+          "kind": 0.4,
+          "ownership": 0.4,
+          "recency": 0,
+        },
+        "rank": 1,
+        "score": 52,
+      },
+    },
+    {
+      "blame": {
+        "ageDays": 421,
+        "author": "Ada Lovelace",
+        "authorEmail": "ada-lovelace@example.com",
+        "date": "2023-04-07T09:00:00.000Z",
+        "message": "initial scaffold",
+      },
+      "churn": {
+        "commits90d": 1,
+        "contributors90d": 1,
+        "hotnessPercentile": 0,
+        "lastTouched": "2024-05-20T10:00:00+00:00",
+        "linesAddedSlope": 0.033,
+      },
+      "deps": {
+        "directImporters": 2,
+        "isEntryPoint": false,
+        "transitiveImporters": 0,
+      },
+      "marker": {
+        "column": 4,
+        "comment": "this module is a mess @bob #PROJ-456",
+        "continuation": [],
+        "file": "src/hot.ts",
+        "kind": "FIXME",
+        "line": 1,
+        "owner": "bob",
+        "priority": undefined,
+        "text": "this module is a mess @bob #PROJ-456",
+        "tickets": [
+          "PROJ-456",
+        ],
+      },
+      "risk": {
+        "breakdown": {
+          "age": 1,
+          "blast": 0.3608488067145302,
+          "churn": 0,
+          "kind": 0.7,
+          "ownership": 0.4,
+          "recency": 0.8657407407407407,
+        },
+        "rank": 2,
+        "score": 50.7,
+      },
+    },
+    {
+      "blame": {
+        "ageDays": 421,
+        "author": "Ada Lovelace",
+        "authorEmail": "ada-lovelace@example.com",
+        "date": "2023-04-07T09:00:00.000Z",
+        "message": "initial scaffold",
+      },
+      "churn": {
+        "commits90d": 0,
+        "contributors90d": 0,
+        "hotnessPercentile": 0,
+        "lastTouched": "2023-04-07T09:00:00+00:00",
+        "linesAddedSlope": 0,
+      },
+      "deps": {
+        "directImporters": 0,
+        "isEntryPoint": false,
+        "transitiveImporters": 0,
+      },
+      "marker": {
+        "column": 3,
+        "comment": "rewrite this with dataclasses @carol",
+        "continuation": [],
+        "file": "pkg/cold.py",
+        "kind": "HACK",
+        "line": 1,
+        "owner": "carol",
+        "priority": undefined,
+        "text": "rewrite this with dataclasses @carol",
+        "tickets": [],
+      },
+      "risk": {
+        "breakdown": {
+          "age": 1,
+          "blast": 0,
+          "churn": 0,
+          "kind": 1,
+          "ownership": 0.4,
+          "recency": 0,
+        },
+        "rank": 3,
+        "score": 39,
+      },
+    },
+  ],
+  "repoRoot": "<fixture>",
+  "summary": {
+    "byKind": {
+      "FIXME": 1,
+      "HACK": 1,
+      "TODO": 1,
+    },
+    "byOwner": {
+      "ada": 1,
+      "bob": 1,
+      "carol": 1,
+    },
+    "maxRisk": 52,
+    "totalMarkers": 3,
+  },
+  "version": "0.1.0",
+}
+`;
