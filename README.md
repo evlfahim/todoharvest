@@ -1,29 +1,33 @@
 # TodoHarvest
 
-Local-first harvester that finds every TODO/FIXME/HACK in a repo, joins each
-marker to its git blame author, age, file churn and reverse-dependency blast
-radius, ranks them by real risk, and emits a ready-to-paste GitHub issue or PR
-body instead of a flat list.
+Find every TODO/FIXME/HACK in a repo, join each marker to its git blame, rank it by real risk, and end in a ready-to-paste GitHub issue or PR body — not a flat list.
 
-Why it beats a flat TODO list:
+Local-first, zero runtime dependencies, works offline. The only external requirement is the `git` CLI.
 
-- **Risk-ranked, not counted** — a deterministic 0..100 score per marker from
-  kind, age, file hotness, blast radius, ownership and hunk recency.
-- **Git-joined** — every marker carries its blame author, commit, age in days,
-  per-file churn window and repo-wide hotness percentile.
-- **Blast radius** — reverse-dependency scan (TS/JS/Python) counts direct +
-  transitive importers and flags entry points.
-- **Ends in an action** — one-click GitHub issue body, PR checklist, Markdown
-  report, JSON, SARIF-lite, and dry-run `gh issue create` commands. No tokens,
-  no cloud, works offline.
-- **CI-friendly** — `--fail-over 70` gates the build on risk (not marker
-  count), and `--since <ref>` reports only newly introduced or newly orphaned
-  markers.
+## Why TodoHarvest
 
-See `SENTRY-PLAN.md` for the full plan.
+| Tool | Risk ranking | Git blame join | Blast radius | Ends in an action | Local-first |
+| --- | --- | --- | --- | --- | --- |
+| **TodoHarvest** | ✅ deterministic 0..100 | ✅ author, age, churn | ✅ direct + transitive importers | ✅ issue/PR body, `gh` dry-run | ✅ offline, no tokens |
+| TODO Tree | ❌ flat list | ❌ | ❌ | ❌ | ✅ |
+| todo-comments / eslint TODO linters | ❌ count or fail only | ❌ | ❌ | ❌ | ✅ |
+| grep + git log ad-hoc audits | ❌ | ⚠️ manual | ❌ | ❌ | ✅ |
+| GitHub code-scanning TODO alerts | ❌ | ❌ | ❌ | ⚠️ alerts only | ❌ cloud-only |
+| SonarQube technical-debt dashboard | ✅ | ⚠️ partial | ⚠️ partial | ❌ dashboard | ❌ paid |
 
-All 14 build steps are complete: core engine, CLI, on-disk cache, VS Code
-extension shell, and docs verified by `node scripts/check-docs.mjs`.
+## Features
+
+- **Marker parser** for TODO/FIXME/HACK/XXX/BUG/NOTE with `@owner`, `#ticket` refs, `!priority` and multi-line continuation blocks.
+- **Git blame join** (`git blame --line-porcelain`): author, commit date, marker age in days, commit message, with a blob-hash cache so re-runs are fast.
+- **Churn window** per file: commits/90d, contributors, last-touched, lines-added slope, plus a repo-wide hotness percentile.
+- **Reverse-dependency blast radius**: import-graph scan (TS/JS/Python) counting direct + transitive importers and flagging entry points.
+- **Deterministic risk score** = f(marker kind, age, file churn, importer count, ownership concentration, hunk recency) with explicit, configurable weights and stable tie-breaking.
+- **Baseline/diff mode** (`--since <ref>`): report only newly introduced or newly orphaned markers — ideal for CI gates.
+- **Owner view**: markers grouped by blame author with "your oldest unowned HACK" summaries.
+- **One-click outputs**: GitHub issue body, PR body with a checkbox checklist, Markdown report, JSON, and SARIF-lite.
+- **Dry-run `gh issue create`** command emission — no API tokens, no paid services, works offline.
+- **CI threshold exit codes** (`--fail-over 70`): risk, not marker count, gates the build.
+- **Zero-dependency core** returning plain JSON, so the same engine powers the CLI, the VS Code extension, a GitHub Action or a web worker.
 
 ## Requirements
 
@@ -289,3 +293,9 @@ written inside the repo). CLI tests (`packages/cli/test/cli.test.ts`) cover
 every format, `--top`, `--out`, `--fail-over` exit codes, `--gh-dry-run`,
 `--kinds` and usage errors. Render tests compare against golden files in
 `packages/core/test/golden/`.
+
+```sh
+npm test                                                    # full suite
+npx vitest run packages/core/test/parser.test.ts            # single file
+REGEN_GOLDEN=1 npx vitest run packages/core/test/render.test.ts  # refresh golden files
+```
