@@ -39,11 +39,14 @@ function buildMarkerRegex(kinds: readonly MarkerKind[]): RegExp {
 /** Extract the comment prefix that precedes a marker on its line. */
 function commentPrefixBefore(line: string, markerIndex: number): string {
   const before = line.slice(0, markerIndex).trimEnd();
+  // A trailing "*" means we are inside a block comment (either "/*" or a bare
+  // " * " continuation line), so treat it as block-comment style. This check
+  // must run before the generic loop, which would otherwise match bare "*".
+  if (before.endsWith("*")) return "/*";
   for (const prefix of GENERIC_COMMENT_PREFIXES) {
+    if (prefix === "*" || prefix === "/*") continue;
     if (before.endsWith(prefix)) return prefix;
   }
-  // Bare "*" lines (inside a block comment) are treated as block-comment style.
-  if (before.endsWith("*")) return "/*";
   return "";
 }
 
